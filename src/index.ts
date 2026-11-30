@@ -1,5 +1,6 @@
 export * from './ip';
 export * from './throttler-module-options.interface';
+export type { ThrottlerStorageRecord } from './throttler-storage-record.interface';
 export * from './throttler-storage.interface';
 export * from './throttler.decorator';
 export * from './throttler.exception';
