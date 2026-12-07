@@ -1,3 +1,9 @@
+## 6.8.1
+
+### Patch Changes
+
+- 8b850e9: Export `ThrottlerStorageRecord` from the package root. `ThrottlerStorage.increment()` returns it, so a custom storage can name its return type without a deep import into `dist`.
+
 ## 6.8.0
 
 ### Minor Changes
