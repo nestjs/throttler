@@ -249,7 +249,7 @@ importers:
         version: 17.1.0
       graphql-tools:
         specifier: 9.0.39
-        version: 9.0.39(graphql-ws@6.4.1(graphql@17.1.0)(ws@8.21.3))(graphql@17.1.0)(rxjs@7.8.2)
+        version: 9.0.39(graphql-ws@6.4.1(graphql@17.1.0)(ws@8.23.1))(graphql@17.1.0)(rxjs@7.8.2)
       husky:
         specifier: 9.1.7
         version: 9.1.7
@@ -305,8 +305,8 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(vite@8.4.1(@types/node@24.19.4)(jiti@2.6.1)(terser@5.51.2)(yaml@2.9.1))
       ws:
-        specifier: 8.21.3
-        version: 8.21.3
+        specifier: 8.23.1
+        version: 8.23.1
 
 packages:
 
@@ -4690,6 +4690,18 @@ packages:
       utf-8-validate:
         optional: true
 
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
+
   xtend@4.0.2:
     resolution: {integrity: sha512-LKYU1iAXJXUgAXn9URjiu+MWhyUXHsvfp7mcuYm9dSUKK0/CjtrUwFAxD82/mCWbtLsGjFIad0wIsod4zrTAEQ==}
     engines: {node: '>=0.4'}
@@ -4779,7 +4791,7 @@ snapshots:
     dependencies:
       graphql: 17.1.0
 
-  '@apollo/client@4.3.8(graphql-ws@6.4.1(graphql@17.1.0)(ws@8.21.3))(graphql@17.1.0)(rxjs@7.8.2)':
+  '@apollo/client@4.3.8(graphql-ws@6.4.1(graphql@17.1.0)(ws@8.23.1))(graphql@17.1.0)(rxjs@7.8.2)':
     dependencies:
       '@graphql-typed-document-node/core': 3.2.0(graphql@17.1.0)
       '@wry/caches': 1.0.1
@@ -4791,7 +4803,7 @@ snapshots:
       rxjs: 7.8.2
       tslib: 2.8.1
     optionalDependencies:
-      graphql-ws: 6.4.1(graphql@17.1.0)(ws@8.21.3)
+      graphql-ws: 6.4.1(graphql@17.1.0)(ws@8.23.1)
     optional: true
 
   '@apollo/protobufjs@1.2.8':
@@ -7388,13 +7400,13 @@ snapshots:
       graphql: 17.1.0
       tslib: 2.8.1
 
-  graphql-tools@9.0.39(graphql-ws@6.4.1(graphql@17.1.0)(ws@8.21.3))(graphql@17.1.0)(rxjs@7.8.2):
+  graphql-tools@9.0.39(graphql-ws@6.4.1(graphql@17.1.0)(ws@8.23.1))(graphql@17.1.0)(rxjs@7.8.2):
     dependencies:
       '@graphql-tools/schema': 10.1.5(graphql@17.1.0)
       graphql: 17.1.0
       tslib: 2.8.1
     optionalDependencies:
-      '@apollo/client': 4.3.8(graphql-ws@6.4.1(graphql@17.1.0)(ws@8.21.3))(graphql@17.1.0)(rxjs@7.8.2)
+      '@apollo/client': 4.3.8(graphql-ws@6.4.1(graphql@17.1.0)(ws@8.23.1))(graphql@17.1.0)(rxjs@7.8.2)
     transitivePeerDependencies:
       - graphql-ws
       - react
@@ -7402,18 +7414,18 @@ snapshots:
       - rxjs
       - subscriptions-transport-ws
 
-  graphql-ws@6.4.1(graphql@17.1.0)(ws@8.21.3):
-    dependencies:
-      graphql: 17.1.0
-    optionalDependencies:
-      ws: 8.21.3
-    optional: true
-
   graphql-ws@6.4.1(graphql@17.1.0)(ws@8.22.1):
     dependencies:
       graphql: 17.1.0
     optionalDependencies:
       ws: 8.22.1
+
+  graphql-ws@6.4.1(graphql@17.1.0)(ws@8.23.1):
+    dependencies:
+      graphql: 17.1.0
+    optionalDependencies:
+      ws: 8.23.1
+    optional: true
 
   graphql@17.1.0: {}
 
@@ -9148,6 +9160,8 @@ snapshots:
   ws@8.21.3: {}
 
   ws@8.22.1: {}
+
+  ws@8.23.1: {}
 
   xtend@4.0.2: {}
 
