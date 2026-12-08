@@ -197,8 +197,8 @@ importers:
         specifier: 12.0.4
         version: 12.0.4(@nestjs/common@12.0.4(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@5.5.0))(@nestjs/platform-express@12.0.4)(@nestjs/websockets@12.0.4)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/graphql':
-        specifier: 14.2.1
-        version: 14.2.1(@nestjs/common@12.0.4(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@5.5.0))(@nestjs/core@12.0.4)(graphql@17.1.0)(reflect-metadata@0.2.2)(typescript@5.9.3)
+        specifier: 14.2.2
+        version: 14.2.2(@nestjs/common@12.0.4(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@5.5.0))(@nestjs/core@12.0.4)(graphql@17.1.0)(reflect-metadata@0.2.2)(typescript@5.9.3)
       '@nestjs/platform-express':
         specifier: 12.0.4
         version: 12.0.4(@nestjs/common@12.0.4(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@5.5.0))(@nestjs/core@12.0.4)(supports-color@5.5.0)
@@ -249,7 +249,7 @@ importers:
         version: 17.1.0
       graphql-tools:
         specifier: 9.0.39
-        version: 9.0.39(graphql-ws@6.4.1(graphql@17.1.0)(ws@8.21.3))(graphql@17.1.0)(rxjs@7.8.2)
+        version: 9.0.39(graphql-ws@6.4.2(graphql@17.1.0)(ws@8.21.3))(graphql@17.1.0)(rxjs@7.8.2)
       husky:
         specifier: 9.1.7
         version: 9.1.7
@@ -999,8 +999,8 @@ packages:
       '@nestjs/websockets':
         optional: true
 
-  '@nestjs/graphql@14.2.1':
-    resolution: {integrity: sha512-fvLlvXaEB5cNBPqWKF3F8zND9h68j6/ebtTZyttWmuPubDrENGU0EZeJi6fyfHkTCzIm05QFGMOSlZ5nnHJADQ==}
+  '@nestjs/graphql@14.2.2':
+    resolution: {integrity: sha512-komgIKdcI8U5lpaHcB4TQsdmeMm6q65QHg9/75CDMsnqYC4gblRE+w5Q1yGc9EWJa7u6zDwIeoRX8tvSNq0DFw==}
     peerDependencies:
       '@apollo/subgraph': ^2.9.3
       '@nestjs/common': ^12.0.0
@@ -2433,8 +2433,8 @@ packages:
   es-toolkit@1.52.0:
     resolution: {integrity: sha512-XTNEJQh1tY1ZJVcf6ayP/2n4ZPyaHlW2FWs7xvw5ddPuhUVjLD3olQVQS7kf58JbAB48iL0uL/jerTrjtV3lDA==}
 
-  es-toolkit@1.53.1:
-    resolution: {integrity: sha512-VhMc6IXmexu8iYFfL2aaAww6IvJTdHlqBLruLoEUs33YD4IcP5DdZcLOybMsMmmLsiy1c8PsiLsrM0DdIuuRUA==}
+  es-toolkit@1.53.2:
+    resolution: {integrity: sha512-iUqZ+NlwH4jUgRmXZUxFBsV/9762TQEa1O4IXLFBmDEjVHScBytKuseX23I0+v9ShZ5MYxEx6WKNzm6IPnex8g==}
 
   escalade@3.2.0:
     resolution: {integrity: sha512-WUj2qlxaQtO4g6Pq5c29GTcWGDyd8itL8zTlipgECz3JesAiiOKotd8JU6otB3PACgG6xkJUyVhboMS+bje/jA==}
@@ -2773,8 +2773,8 @@ packages:
     peerDependencies:
       graphql: ^14.0.0 || ^15.0.0 || ^16.0.0 || ^17.0.0
 
-  graphql-ws@6.4.1:
-    resolution: {integrity: sha512-a3MzY5u+tCHHwuyimzxMAHZQ6TY7bOpkQURtKXE5kKIkBdsZ2axlb7sLzMpzGFO4guhws9FyMVB1onyX58pO4w==}
+  graphql-ws@6.4.2:
+    resolution: {integrity: sha512-wxhPhhOGJo8PbGDkBYVE76sZLDrS+GkyrR4bZECSLVbo0pZZNKs0HtBh2Ip/uaUuiVUxwO9ssI9R92buQfNSqQ==}
     engines: {node: '>=20'}
     peerDependencies:
       '@fastify/websocket': ^10 || ^11
@@ -4678,8 +4678,8 @@ packages:
       utf-8-validate:
         optional: true
 
-  ws@8.22.1:
-    resolution: {integrity: sha512-oyL6OPYme/CmiFvNuGzeoxCJ4nOrZE2O1FwM9MWM1AsGri6nLXB2pg+lNA8aLeXMSav0J6eIVS1j6vUPzUtK9g==}
+  ws@8.23.0:
+    resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -4779,7 +4779,7 @@ snapshots:
     dependencies:
       graphql: 17.1.0
 
-  '@apollo/client@4.3.8(graphql-ws@6.4.1(graphql@17.1.0)(ws@8.21.3))(graphql@17.1.0)(rxjs@7.8.2)':
+  '@apollo/client@4.3.8(graphql-ws@6.4.2(graphql@17.1.0)(ws@8.21.3))(graphql@17.1.0)(rxjs@7.8.2)':
     dependencies:
       '@graphql-typed-document-node/core': 3.2.0(graphql@17.1.0)
       '@wry/caches': 1.0.1
@@ -4791,7 +4791,7 @@ snapshots:
       rxjs: 7.8.2
       tslib: 2.8.1
     optionalDependencies:
-      graphql-ws: 6.4.1(graphql@17.1.0)(ws@8.21.3)
+      graphql-ws: 6.4.2(graphql@17.1.0)(ws@8.21.3)
     optional: true
 
   '@apollo/protobufjs@1.2.8':
@@ -5542,7 +5542,7 @@ snapshots:
       '@nestjs/platform-express': 12.0.4(@nestjs/common@12.0.4(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@5.5.0))(@nestjs/core@12.0.4)(supports-color@5.5.0)
       '@nestjs/websockets': 12.0.4(@nestjs/common@12.0.4(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@5.5.0))(@nestjs/core@12.0.4)(@nestjs/platform-socket.io@12.0.4)(reflect-metadata@0.2.2)(rxjs@7.8.2)
 
-  '@nestjs/graphql@14.2.1(@nestjs/common@12.0.4(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@5.5.0))(@nestjs/core@12.0.4)(graphql@17.1.0)(reflect-metadata@0.2.2)(typescript@5.9.3)':
+  '@nestjs/graphql@14.2.2(@nestjs/common@12.0.4(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@5.5.0))(@nestjs/core@12.0.4)(graphql@17.1.0)(reflect-metadata@0.2.2)(typescript@5.9.3)':
     dependencies:
       '@graphql-tools/merge': 9.2.8(graphql@17.1.0)
       '@graphql-tools/schema': 10.1.5(graphql@17.1.0)
@@ -5551,15 +5551,15 @@ snapshots:
       '@nestjs/core': 12.0.4(@nestjs/common@12.0.4(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@5.5.0))(@nestjs/platform-express@12.0.4)(@nestjs/websockets@12.0.4)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/mapped-types': 12.0.1(@nestjs/common@12.0.4(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@5.5.0))(reflect-metadata@0.2.2)
       chokidar: 4.0.3
-      es-toolkit: 1.53.1
+      es-toolkit: 1.53.2
       graphql: 17.1.0
       graphql-tag: 2.12.7(graphql@17.1.0)
-      graphql-ws: 6.4.1(graphql@17.1.0)(ws@8.22.1)
+      graphql-ws: 6.4.2(graphql@17.1.0)(ws@8.23.0)
       normalize-path: 3.0.0
       reflect-metadata: 0.2.2
       tinyglobby: 0.2.17
       tslib: 2.8.1
-      ws: 8.22.1
+      ws: 8.23.0
     optionalDependencies:
       typescript: 5.9.3
     transitivePeerDependencies:
@@ -6949,7 +6949,7 @@ snapshots:
 
   es-toolkit@1.52.0: {}
 
-  es-toolkit@1.53.1: {}
+  es-toolkit@1.53.2: {}
 
   escalade@3.2.0: {}
 
@@ -7388,13 +7388,13 @@ snapshots:
       graphql: 17.1.0
       tslib: 2.8.1
 
-  graphql-tools@9.0.39(graphql-ws@6.4.1(graphql@17.1.0)(ws@8.21.3))(graphql@17.1.0)(rxjs@7.8.2):
+  graphql-tools@9.0.39(graphql-ws@6.4.2(graphql@17.1.0)(ws@8.21.3))(graphql@17.1.0)(rxjs@7.8.2):
     dependencies:
       '@graphql-tools/schema': 10.1.5(graphql@17.1.0)
       graphql: 17.1.0
       tslib: 2.8.1
     optionalDependencies:
-      '@apollo/client': 4.3.8(graphql-ws@6.4.1(graphql@17.1.0)(ws@8.21.3))(graphql@17.1.0)(rxjs@7.8.2)
+      '@apollo/client': 4.3.8(graphql-ws@6.4.2(graphql@17.1.0)(ws@8.21.3))(graphql@17.1.0)(rxjs@7.8.2)
     transitivePeerDependencies:
       - graphql-ws
       - react
@@ -7402,18 +7402,18 @@ snapshots:
       - rxjs
       - subscriptions-transport-ws
 
-  graphql-ws@6.4.1(graphql@17.1.0)(ws@8.21.3):
+  graphql-ws@6.4.2(graphql@17.1.0)(ws@8.21.3):
     dependencies:
       graphql: 17.1.0
     optionalDependencies:
       ws: 8.21.3
     optional: true
 
-  graphql-ws@6.4.1(graphql@17.1.0)(ws@8.22.1):
+  graphql-ws@6.4.2(graphql@17.1.0)(ws@8.23.0):
     dependencies:
       graphql: 17.1.0
     optionalDependencies:
-      ws: 8.22.1
+      ws: 8.23.0
 
   graphql@17.1.0: {}
 
@@ -9147,7 +9147,7 @@ snapshots:
 
   ws@8.21.3: {}
 
-  ws@8.22.1: {}
+  ws@8.23.0: {}
 
   xtend@4.0.2: {}
 
