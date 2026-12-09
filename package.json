@@ -70,7 +70,7 @@
     "@types/supertest": "7.2.1",
     "@vitest/coverage-v8": "5.1.2",
     "conventional-changelog-cli": "5.0.0",
-    "cz-conventional-changelog": "3.3.0",
+    "cz-conventional-changelog": "6.1.1",
     "graphql": "17.1.0",
     "graphql-tools": "9.0.39",
     "husky": "9.1.7",
