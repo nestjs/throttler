@@ -63,20 +63,23 @@ export const Throttle = (
  * Adds metadata to the target which will be handled by the ThrottlerGuard
  * whether or not to skip throttling for this context.
  * @example @SkipThrottle()
+ * @example @SkipThrottle(true)
  * @example @SkipThrottle(false)
  * @publicApi
  */
 export const SkipThrottle = (
-  skip: Record<string, boolean> = { default: true },
+  skip: Record<string, boolean> | boolean = { default: true },
 ): MethodDecorator & ClassDecorator => {
+  // The README documents a boolean for apps with a single default throttler
+  const skipByThrottler = typeof skip === 'boolean' ? { default: skip } : skip;
   return (
     target: any,
     propertyKey?: string | symbol,
     descriptor?: TypedPropertyDescriptor<any>,
   ) => {
     const reflectionTarget = descriptor?.value ?? target;
-    for (const key in skip) {
-      Reflect.defineMetadata(THROTTLER_SKIP + key, skip[key], reflectionTarget);
+    for (const key in skipByThrottler) {
+      Reflect.defineMetadata(THROTTLER_SKIP + key, skipByThrottler[key], reflectionTarget);
     }
     return descriptor ?? target;
   };
