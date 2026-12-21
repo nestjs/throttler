@@ -169,7 +169,7 @@ There may be a time where you want to bind the guard to a controller or globally
 
 The `@SkipThrottle()` decorator behaves differently based on your ThrottlerModule configuration:
 
-1. **For a single, default (unnamed) throttler:** You can use `@SkipThrottle()`, `@SkipThrottle(true)`, or `@SkipThrottle({ default: true })`.
+1. **For a single, default (unnamed) throttler:** You can use `@SkipThrottle()` or `@SkipThrottle({ default: true })`.
 
 ```typescript
 @SkipThrottle()
