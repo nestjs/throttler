@@ -512,6 +512,22 @@ describe('ThrottlerGuard', () => {
       await expect(getTracker({ ip: '2001:db8:0:1:dead:beef:1:2' })).resolves.toBe('2001:db8::/48');
     });
 
+    it('coerces a numeric string ipv6SubnetPrefix, e.g. read from the environment', async () => {
+      const getTracker = await makeGuard({
+        ipv6SubnetPrefix: '48' as unknown as number,
+        throttlers: [{ limit: 5, ttl: 60 }],
+      });
+      await expect(getTracker({ ip: '2001:db8:0:1::1' })).resolves.toBe('2001:db8::/48');
+    });
+
+    it.each(['', ' ', 'abc'])('falls back to a /64 when ipv6SubnetPrefix is %j', async (prefix) => {
+      const getTracker = await makeGuard({
+        ipv6SubnetPrefix: prefix as unknown as number,
+        throttlers: [{ limit: 5, ttl: 60 }],
+      });
+      await expect(getTracker({ ip: '2001:db8:0:1::1' })).resolves.toBe('2001:db8:0:1::/64');
+    });
+
     it('still masks when ipv6SubnetPrefix is not a finite number', async () => {
       const getTracker = await makeGuard({
         ipv6SubnetPrefix: Number(undefined),

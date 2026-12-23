@@ -70,7 +70,8 @@ export class ThrottlerGuard implements CanActivate {
         generateKey: this.options.generateKey,
         setHeaders: this.options.setHeaders,
       };
-      this.ipv6SubnetPrefix = this.options.ipv6SubnetPrefix ?? DEFAULT_IPV6_SUBNET_PREFIX;
+      this.ipv6SubnetPrefix =
+        this.parseNumericString(this.options.ipv6SubnetPrefix) ?? DEFAULT_IPV6_SUBNET_PREFIX;
     }
     this.commonOptions.getTracker ??= this.getTracker.bind(this);
     this.commonOptions.generateKey ??= this.generateKey.bind(this);
@@ -332,13 +333,20 @@ export class ThrottlerGuard implements CanActivate {
    * anything else is a configuration error and is reported as one.
    */
   private toNumber(value: unknown, option: string, throttlerName: string): number {
-    const number = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+    const number = this.parseNumericString(value);
     if (typeof number !== 'number' || Number.isNaN(number)) {
       throw new Error(
         `Invalid "${option}" for the "${throttlerName}" throttler: expected a number, got ${JSON.stringify(value)}.`,
       );
     }
     return number;
+  }
+
+  /**
+   * Convert a non-blank string to a number and leave any other value as it is.
+   */
+  private parseNumericString<T>(value: T): T | number {
+    return typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
   }
 
   private async resolveValue<T extends number | string | boolean>(
