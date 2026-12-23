@@ -1,3 +1,10 @@
+## 6.8.1
+
+### Patch Changes
+
+- cda77b4: Coerce a numeric string for `ipv6SubnetPrefix` to a number, like `limit`, `ttl` and `blockDuration`. A value read from the environment, such as `'48'`, was silently ignored and the default `/64` was used instead.
+- 8b850e9: Export `ThrottlerStorageRecord` from the package root. `ThrottlerStorage.increment()` returns it, so a custom storage can name its return type without a deep import into `dist`.
+
 ## 6.8.0
 
 ### Minor Changes
