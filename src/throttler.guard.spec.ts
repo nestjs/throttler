@@ -681,6 +681,16 @@ describe('ThrottlerGuard', () => {
       warn.mockRestore();
     });
 
+    it('warns once for all instances of a request-scoped guard', async () => {
+      const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      for (let i = 0; i < 2; i++) {
+        const instance = new ThrottlerGuard((guard as any).options, service, reflector);
+        await instance.canActivate(untrackedContext({ headers: {} }));
+      }
+      expect(warn).toHaveBeenCalledTimes(1);
+      warn.mockRestore();
+    });
+
     it('does not warn when a tracker is determined', async () => {
       const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
       await guard.canActivate(untrackedContext({ headers: {}, ip: '127.0.0.1' }));

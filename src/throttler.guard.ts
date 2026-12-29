@@ -36,7 +36,11 @@ export class ThrottlerGuard implements CanActivate {
     'skipIf' | 'ignoreUserAgents' | 'getTracker' | 'generateKey' | 'setHeaders'
   >;
   protected ipv6SubnetPrefix: number = DEFAULT_IPV6_SUBNET_PREFIX;
-  private readonly untrackedContextTypes = new Set<string>();
+  // Per module options, as a request-scoped guard is created for every request.
+  private static readonly untrackedContextTypes = new WeakMap<
+    ThrottlerModuleOptions,
+    Set<string>
+  >();
 
   constructor(
     @InjectThrottlerOptions() protected readonly options: ThrottlerModuleOptions,
@@ -364,10 +368,11 @@ export class ThrottlerGuard implements CanActivate {
    */
   private warnUntrackedContext(context: ExecutionContext): void {
     const type = context.getType();
-    if (this.untrackedContextTypes.has(type)) {
+    const reported = ThrottlerGuard.untrackedContextTypes.get(this.options) ?? new Set<string>();
+    if (reported.has(type)) {
       return;
     }
-    this.untrackedContextTypes.add(type);
+    ThrottlerGuard.untrackedContextTypes.set(this.options, reported.add(type));
     this.logger.warn(
       `Could not determine a tracker in a "${type}" context, so all of its requests share one limit. Return a client identifier from getTracker() or skip this context with @SkipThrottle().`,
     );
