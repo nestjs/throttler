@@ -85,7 +85,7 @@ describe('ThrottlerStorageService', () => {
       await service.increment('busy-key', ttl, limit, 0, 'test');
       // Filling the window through `increment()` would take minutes.
       const pendingHits = new Array(500_000).fill(Date.now() + ttl);
-      (service as any).hitExpirations.get('busy-key').set('test', pendingHits);
+      (service as any).hitExpirations.get(service.storage.get('busy-key')).set('test', pendingHits);
 
       const result = await service.increment('busy-key', ttl, limit, 0, 'test');
       expect(result.isBlocked).toBe(false);
