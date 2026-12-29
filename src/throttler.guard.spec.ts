@@ -8,6 +8,7 @@ import { ThrottlerStorage } from './throttler-storage.interface';
 import { THROTTLER_OPTIONS } from './throttler.constants';
 import { ThrottlerException } from './throttler.exception';
 import { ThrottlerGuard } from './throttler.guard';
+import { ThrottlerStorageService } from './throttler.service';
 
 class ThrottlerStorageServiceMock implements ThrottlerStorage {
   private _storage: Map<string, ThrottlerStorageOptions> = new Map();
@@ -375,6 +376,19 @@ describe('ThrottlerGuard', () => {
       });
       await expect(guard.canActivate(ctxMock)).resolves.toBe(true);
     });
+    it('should not fail when there is no response', async () => {
+      handler = function noResponse() {
+        return 'string';
+      };
+      const ctxMock = contextMockFactory('http', handler, {
+        getResponse: () => undefined,
+        getRequest: () => reqMock,
+      });
+      for (let i = 0; i < 5; i++) {
+        await expect(guard.canActivate(ctxMock)).resolves.toBe(true);
+      }
+      await expect(guard.canActivate(ctxMock)).rejects.toThrowError(ThrottlerException);
+    });
     it('should not add headers to the response when setHeaders is false', async () => {
       const modRef = await Test.createTestingModule({
         providers: [
@@ -511,6 +525,22 @@ describe('ThrottlerGuard', () => {
       await expect(getTracker({ ip: '2001:db8:0:1:dead:beef:1:2' })).resolves.toBe('2001:db8::/48');
     });
 
+    it('coerces a numeric string ipv6SubnetPrefix, e.g. read from the environment', async () => {
+      const getTracker = await makeGuard({
+        ipv6SubnetPrefix: '48' as unknown as number,
+        throttlers: [{ limit: 5, ttl: 60 }],
+      });
+      await expect(getTracker({ ip: '2001:db8:0:1::1' })).resolves.toBe('2001:db8::/48');
+    });
+
+    it.each(['', ' ', 'abc'])('falls back to a /64 when ipv6SubnetPrefix is %j', async (prefix) => {
+      const getTracker = await makeGuard({
+        ipv6SubnetPrefix: prefix as unknown as number,
+        throttlers: [{ limit: 5, ttl: 60 }],
+      });
+      await expect(getTracker({ ip: '2001:db8:0:1::1' })).resolves.toBe('2001:db8:0:1::/64');
+    });
+
     it('still masks when ipv6SubnetPrefix is not a finite number', async () => {
       const getTracker = await makeGuard({
         ipv6SubnetPrefix: Number(undefined),
@@ -526,6 +556,28 @@ describe('ThrottlerGuard', () => {
       await expect(getTracker({ ip: '2001:db8:0:1:dead:beef:1:2' })).resolves.toBe(
         '2001:db8:0:1::/64',
       );
+    });
+
+    it('falls back to the socket address when the request has no ip', async () => {
+      const getTracker = await makeGuard([{ limit: 5, ttl: 60 }]);
+      await expect(getTracker({ socket: { remoteAddress: '203.0.113.7' } })).resolves.toBe(
+        '203.0.113.7',
+      );
+      await expect(
+        getTracker({ socket: { remoteAddress: '2001:db8:0:1:dead:beef:1:2' } }),
+      ).resolves.toBe('2001:db8:0:1::/64');
+    });
+
+    it('prefers the request ip over the socket address', async () => {
+      const getTracker = await makeGuard([{ limit: 5, ttl: 60 }]);
+      await expect(
+        getTracker({ ip: '198.51.100.1', socket: { remoteAddress: '203.0.113.7' } }),
+      ).resolves.toBe('198.51.100.1');
+    });
+
+    it('resolves to nothing when there is no request', async () => {
+      const getTracker = await makeGuard([{ limit: 5, ttl: 60 }]);
+      await expect(getTracker(undefined)).resolves.toBeUndefined();
     });
   });
 
@@ -556,6 +608,51 @@ describe('ThrottlerGuard', () => {
       await guard.onModuleInit();
       expect(warn).not.toHaveBeenCalled();
       warn.mockRestore();
+    });
+  });
+
+  describe('throttler order', () => {
+    it('sorts throttlers with a static ttl by ttl and puts callback ttls last', async () => {
+      const guard = new ThrottlerGuard(
+        {
+          throttlers: [
+            { name: 'medium', limit: 5, ttl: 10000 },
+            { name: 'dynamic', limit: 5, ttl: () => 5000 },
+            { name: 'short', limit: 1, ttl: 1000 },
+          ],
+        },
+        new ThrottlerStorageService(),
+        new Reflector(),
+      );
+      await guard.onModuleInit();
+      expect(guard['throttlers'].map((throttler) => throttler.name)).toEqual([
+        'short',
+        'medium',
+        'dynamic',
+      ]);
+    });
+  });
+
+  describe('ignoreUserAgents with a stateful regular expression', () => {
+    it.each([[/bot/g], [/bot/y]])('should ignore every request matching %s', async (pattern) => {
+      const guard = new ThrottlerGuard(
+        { throttlers: [{ limit: 1, ttl: 60000 }], ignoreUserAgents: [pattern] },
+        new ThrottlerStorageService(),
+        new Reflector(),
+      );
+      await guard.onModuleInit();
+      const context = {
+        getClass: () => class Controller {},
+        getHandler: () => function handler() {},
+        switchToHttp: () => ({
+          getRequest: () => ({ ip: '127.0.0.1', headers: { 'user-agent': 'bot' } }),
+          getResponse: () => ({ header: vi.fn() }),
+        }),
+      } as unknown as ExecutionContext;
+
+      for (let request = 0; request < 4; request++) {
+        await expect(guard.canActivate(context)).resolves.toBe(true);
+      }
     });
   });
 

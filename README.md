@@ -169,7 +169,7 @@ There may be a time where you want to bind the guard to a controller or globally
 
 The `@SkipThrottle()` decorator behaves differently based on your ThrottlerModule configuration:
 
-1. **For a single, default (unnamed) throttler:** You can use `@SkipThrottle()`, `@SkipThrottle(true)`, or `@SkipThrottle({ default: true })`.
+1. **For a single, default (unnamed) throttler:** You can use `@SkipThrottle()` or `@SkipThrottle({ default: true })`.
 
 ```typescript
 @SkipThrottle()
@@ -218,32 +218,25 @@ findAll() {
 
 ### Proxies
 
-If your application runs behind a proxy server, check the specific HTTP adapter options ([express](http://expressjs.com/en/guide/behind-proxies.html) and [fastify](https://www.fastify.io/docs/latest/Reference/Server/#trustproxy)) for the `trust proxy` option and enable it. Doing so will allow you to get the original IP address from the `X-Forwarded-For` header.
-
-For express, no further configuration is needed because express sets `req.ip` to the client IP if `trust proxy` is enabled. For fastify, you need to read the client IP from `req.ips` instead. The following example is only needed for fastify, but works with both engines:
+If your application runs behind a proxy server, configure the HTTP adapter to trust that proxy. See the `trust proxy` option of [express](http://expressjs.com/en/guide/behind-proxies.html) and the `trustProxy` option of [fastify](https://www.fastify.io/docs/latest/Reference/Server/#trustproxy). Both adapters then set `req.ip` to the client address taken from the `X-Forwarded-For` header, and the `ThrottlerGuard` uses it without further configuration.
 
 ```typescript
-// throttler-behind-proxy.guard.ts
-import { ThrottlerGuard } from '@nestjs/throttler';
-import { Injectable } from '@nestjs/common';
-
-@Injectable()
-export class ThrottlerBehindProxyGuard extends ThrottlerGuard {
-  protected getTracker(req: Record<string, any>): Promise<string> {
-    // The client IP is the leftmost IP in req.ips. You can individualize IP
-    // extraction to meet your own needs.
-    const tracker = req.ips.length > 0 ? req.ips[0] : req.ip;
-    return Promise.resolve(tracker);
-  }
-}
-
-// app.controller.ts
-import { ThrottlerBehindProxyGuard } from './throttler-behind-proxy.guard';
-
-@UseGuards(ThrottlerBehindProxyGuard)
+// express
+const app = await NestFactory.create<NestExpressApplication>(AppModule);
+app.set('trust proxy', 'loopback');
 ```
 
-> **Hint:** You can find the API of the `req` Request object for express [here](https://expressjs.com/en/api.html#req.ips) and for fastify [here](https://www.fastify.io/docs/latest/Reference/Request/).
+```typescript
+// fastify
+const app = await NestFactory.create<NestFastifyApplication>(
+  AppModule,
+  new FastifyAdapter({ trustProxy: 'loopback' }),
+);
+```
+
+Replace `loopback` with the address or subnet of your proxy. Avoid `true`, which trusts every address in the header, including the ones sent by the client.
+
+> **Warning:** Do not use `req.ips[0]` as the tracker. In fastify, `req.ips` starts with the address of the proxy, so all clients behind it would share one limit.
 
 ### Websockets
 
@@ -277,17 +270,34 @@ export class WsThrottlerGuard extends ThrottlerGuard {
 
     return true;
   }
+
+  protected async throwThrottlingException(
+    context: ExecutionContext,
+    throttlerLimitDetail: ThrottlerLimitDetail,
+  ): Promise<void> {
+    throw new WsException(await this.getErrorMessage(context, throttlerLimitDetail));
+  }
 }
 ```
 
-> **Hint:** If you are using ws, it is necessary to replace the `_socket` with `conn`.
+> **Hint:** `client._socket` exists on `@nestjs/platform-ws` clients. With `@nestjs/platform-socket.io`, read the address from `client.handshake.address` instead.
 
 There's a few things to keep in mind when working with WebSockets:
 
-- Guard cannot be registered with the `APP_GUARD` or `app.useGlobalGuards()`
-- When a limit is reached, Nest will emit an `exception` event, so make sure there is a listener ready for this
+- Bind this guard to the gateway with `@UseGuards()`. It cannot be registered with the `APP_GUARD` or `app.useGlobalGuards()`, because it only handles WebSocket contexts.
+- When a limit is reached, Nest will emit an `exception` event with the error message, so make sure there is a listener ready for this. Without the `WsException` above, the message is `Internal server error`.
+- A `ThrottlerGuard` registered with `APP_GUARD` also runs for gateway messages, where it cannot tell clients apart, so all of them would share one limit. Skip the WebSocket context in it:
 
-> **Hint:** If you are using the `@nestjs/platform-ws` package you can use `client._socket.remoteAddress` instead.
+```typescript
+@Injectable()
+export class AppThrottlerGuard extends ThrottlerGuard {
+  protected async shouldSkip(context: ExecutionContext): Promise<boolean> {
+    return context.getType() === 'ws';
+  }
+}
+```
+
+- Behind a reverse proxy, the socket address is the proxy's, so all clients would share one limit. When the connection comes from your proxy, read the client address from the `X-Forwarded-For` header: take the last address that is not one of your proxies. The addresses before it can be set by the client.
 
 ### GraphQL
 
@@ -304,29 +314,28 @@ export class GqlThrottlerGuard extends ThrottlerGuard {
 }
 ```
 
-However, when using Apollo Express/Fastify or Mercurius, it's important to configure the context correctly in the GraphQLModule to avoid any problems.
+The guard reads `req` and `res` from the GraphQL context. Nest adds `req` to it but not `res`, so map both in the `context` option of the `GraphQLModule`. Without `res` the limit still applies, but no rate limit headers are sent.
 
-#### Apollo Server (for Express):
+| Driver                       | `context` option                                              |
+| ---------------------------- | ------------------------------------------------------------- |
+| Apollo on Express            | `context: ({ req, res }) => ({ req, res })`                   |
+| Apollo on Fastify, Mercurius | `context: (request, reply) => ({ req: request, res: reply })` |
 
-For Apollo Server running on Express, you can set up the context in your GraphQLModule configuration as follows:
+#### Subscriptions
 
-```typescript
-GraphQLModule.forRoot({
-  // ... other GraphQL module options
-  context: ({ req, res }) => ({ req, res }),
-});
-```
+The guard runs when a subscription starts, not for each event it delivers, so the limit counts the subscriptions of a client.
 
-#### Apollo Server (for Fastify) & Mercurius:
+The request of a subscription is the WebSocket upgrade request, which is not in the GraphQL context by default, and there is no response. Map the request as well, or all subscribers share one limit:
 
-When using Apollo Server with Fastify or Mercurius, you need to configure the context differently. You should use request and reply objects. Here's an example:
+| Driver            | Options                                                                                      |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| Apollo on Express | `context: ({ req, res, extra }) => ({ req: req ?? extra.request, res })`                     |
+| Apollo on Fastify | `context: (request, reply) => ({ req: request.extra?.request ?? request, res: reply })`      |
+| Mercurius         | `subscription: { context: (_, request) => ({ req: request }) }`, next to the `context` above |
 
-```typescript
-GraphQLModule.forRoot({
-  // ... other GraphQL module options
-  context: (request, reply) => ({ request, reply }),
-});
-```
+With Apollo, the upgrade request bypasses the HTTP adapter, so its `trust proxy` setting does not apply. Behind a reverse proxy, override `getTracker()`: when the connection comes from your proxy, read the client address from `req.headers['x-forwarded-for']` and take the last address that is not one of your proxies. The addresses before it can be set by the client. Mercurius passes the Fastify request, so the `trustProxy` option covers its subscriptions too.
+
+To leave subscriptions unlimited, add `@SkipThrottle()` to the subscription resolver.
 
 ### Configuration
 
@@ -355,7 +364,7 @@ The following options are valid for the object passed to the array of the `Throt
   </tr>
   <tr>
     <td><code>skipIf</code></td>
-    <td>a function that takes in the <code>ExecutionContext</code> and returns a <code>boolean</code> to short circuit the throttler logic. Like <code>@SkipThrottler()</code>, but based on the request</td>
+    <td>a function that takes in the <code>ExecutionContext</code> and returns a <code>Promise&lt;boolean&gt; | boolean</code> to short circuit the throttler logic. Like <code>@SkipThrottler()</code>, but based on the request</td>
   </tr>
   <tr>
     <td><code>getTracker</code></td>
@@ -380,7 +389,7 @@ If you need to set up storages instead, or want to use a some of the above optio
   </tr>
   <tr>
     <td><code>skipIf</code></td>
-    <td>a function that takes in the <code>ExecutionContext</code> and returns a <code>boolean</code> to short circuit the throttler logic. Like <code>@SkipThrottler()</code>, but based on the request</td>
+    <td>a function that takes in the <code>ExecutionContext</code> and returns a <code>Promise&lt;boolean&gt; | boolean</code> to short circuit the throttler logic. Like <code>@SkipThrottler()</code>, but based on the request</td>
   </tr>
   <tr>
     <td><code>throttlers</code></td>
