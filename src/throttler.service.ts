@@ -216,8 +216,11 @@ export class ThrottlerStorageService implements ThrottlerStorage, OnApplicationS
     }
     const hits = state.hitExpirations;
     // With `limit: 0` there is no hit to wait for, only the window itself.
+    // Not `Math.min(...hits)`: spreading a large window overflows the call stack.
     const timeToBlockExpire = hits.length
-      ? Math.ceil((Math.min(...hits) - Date.now()) / 1000)
+      ? Math.ceil(
+          (hits.reduce((oldest, expiresAt) => Math.min(oldest, expiresAt)) - Date.now()) / 1000,
+        )
       : timeToExpire;
     return {
       // Count the rejected request too, so a blocked result reports `totalHits > limit`.
@@ -242,6 +245,12 @@ export class ThrottlerStorageService implements ThrottlerStorage, OnApplicationS
     blockDurationMilliseconds: number,
     timeToExpire: number,
   ): ThrottlerStorageRecord {
+    // Lift an elapsed block first, so the hit below is checked against the limit
+    // like any other: with `limit: 0` it starts the next block straight away.
+    if (state.isBlocked && this.getBlockExpirationTime(state) <= 0) {
+      this.resetBlockedRequest(state);
+    }
+
     if (!state.isBlocked) {
       this.fireHitCount(state, ttlMilliseconds);
     }
@@ -253,12 +262,6 @@ export class ThrottlerStorageService implements ThrottlerStorage, OnApplicationS
     }
 
     const timeToBlockExpire = this.getBlockExpirationTime(state);
-
-    // Reset time blocked request
-    if (timeToBlockExpire <= 0 && state.isBlocked) {
-      this.resetBlockedRequest(state);
-      this.fireHitCount(state, ttlMilliseconds);
-    }
 
     return {
       totalHits: state.hitExpirations.length,
