@@ -85,7 +85,7 @@ describe('ThrottlerStorageService', () => {
       await service.increment('busy-key', ttl, limit, 0, 'test');
       // Filling the window through `increment()` would take minutes.
       const pendingHits = new Array(500_000).fill(Date.now() + ttl);
-      (service as any).hitExpirations.get('busy-key').set('test', pendingHits);
+      (service as any).hitExpirations.get(service.storage.get('busy-key')).set('test', pendingHits);
 
       const result = await service.increment('busy-key', ttl, limit, 0, 'test');
       expect(result.isBlocked).toBe(false);
@@ -187,6 +187,14 @@ describe('ThrottlerStorageService', () => {
       // The surviving record keeps counting as before.
       const result = await service.increment('busy', ttl, 10, 0, 'test');
       expect(result.totalHits).toBe(2);
+    });
+
+    it('starts a key over once its record is removed from storage', async () => {
+      await service.increment('cleared', 10_000, 1, 0, 'test');
+      service.storage.clear();
+      const result = await service.increment('cleared', 10_000, 1, 0, 'test');
+      expect(result.totalHits).toBe(1);
+      expect(result.isBlocked).toBe(false);
     });
 
     it('does not evict a record while it is still blocked', async () => {
