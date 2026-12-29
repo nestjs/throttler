@@ -63,7 +63,7 @@ export const Throttle = (
  * Adds metadata to the target which will be handled by the ThrottlerGuard
  * whether or not to skip throttling for this context.
  * @example @SkipThrottle()
- * @example @SkipThrottle(false)
+ * @example @SkipThrottle({ default: false })
  * @publicApi
  */
 export const SkipThrottle = (

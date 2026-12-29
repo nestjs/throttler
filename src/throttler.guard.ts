@@ -47,10 +47,10 @@ export class ThrottlerGuard implements CanActivate {
     this.throttlers = (Array.isArray(this.options) ? this.options : this.options.throttlers)
       .sort((first, second) => {
         if (typeof first.ttl === 'function') {
-          return 1;
+          return typeof second.ttl === 'function' ? 0 : 1;
         }
         if (typeof second.ttl === 'function') {
-          return 0;
+          return -1;
         }
         return first.ttl - second.ttl;
       })
@@ -70,7 +70,8 @@ export class ThrottlerGuard implements CanActivate {
         generateKey: this.options.generateKey,
         setHeaders: this.options.setHeaders,
       };
-      this.ipv6SubnetPrefix = this.options.ipv6SubnetPrefix ?? DEFAULT_IPV6_SUBNET_PREFIX;
+      this.ipv6SubnetPrefix =
+        this.parseNumericString(this.options.ipv6SubnetPrefix) ?? DEFAULT_IPV6_SUBNET_PREFIX;
     }
     this.commonOptions.getTracker ??= this.getTracker.bind(this);
     this.commonOptions.generateKey ??= this.generateKey.bind(this);
@@ -82,6 +83,10 @@ export class ThrottlerGuard implements CanActivate {
    * @throws {ThrottlerException}
    */
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    // Nest does not call `onModuleInit()` on request-scoped instances.
+    if (!this.throttlers) {
+      await this.onModuleInit();
+    }
     const handler = context.getHandler();
     const classRef = context.getClass();
 
@@ -97,7 +102,7 @@ export class ThrottlerGuard implements CanActivate {
         classRef,
       ]);
       const skipIf = namedThrottler.skipIf || this.commonOptions.skipIf;
-      if (skip || skipIf?.(context)) {
+      if (skip || (skipIf && (await this.resolveValue(context, skipIf)))) {
         continues.push(true);
         continue;
       }
@@ -185,6 +190,9 @@ export class ThrottlerGuard implements CanActivate {
     // Return early if the current user agent should be ignored.
     if (Array.isArray(ignoreUserAgents)) {
       for (const pattern of ignoreUserAgents) {
+        // A global or sticky pattern keeps its position between `test()` calls,
+        // which would make it miss every other matching request.
+        pattern.lastIndex = 0;
         if (pattern.test(req.headers['user-agent'])) {
           return true;
         }
@@ -325,13 +333,20 @@ export class ThrottlerGuard implements CanActivate {
    * anything else is a configuration error and is reported as one.
    */
   private toNumber(value: unknown, option: string, throttlerName: string): number {
-    const number = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+    const number = this.parseNumericString(value);
     if (typeof number !== 'number' || Number.isNaN(number)) {
       throw new Error(
         `Invalid "${option}" for the "${throttlerName}" throttler: expected a number, got ${JSON.stringify(value)}.`,
       );
     }
     return number;
+  }
+
+  /**
+   * Convert a non-blank string to a number and leave any other value as it is.
+   */
+  private parseNumericString<T>(value: T): T | number {
+    return typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
   }
 
   private async resolveValue<T extends number | string | boolean>(

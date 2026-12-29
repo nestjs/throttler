@@ -169,7 +169,7 @@ There may be a time where you want to bind the guard to a controller or globally
 
 The `@SkipThrottle()` decorator behaves differently based on your ThrottlerModule configuration:
 
-1. **For a single, default (unnamed) throttler:** You can use `@SkipThrottle()`, `@SkipThrottle(true)`, or `@SkipThrottle({ default: true })`.
+1. **For a single, default (unnamed) throttler:** You can use `@SkipThrottle()` or `@SkipThrottle({ default: true })`.
 
 ```typescript
 @SkipThrottle()
@@ -218,32 +218,25 @@ findAll() {
 
 ### Proxies
 
-If your application runs behind a proxy server, check the specific HTTP adapter options ([express](http://expressjs.com/en/guide/behind-proxies.html) and [fastify](https://www.fastify.io/docs/latest/Reference/Server/#trustproxy)) for the `trust proxy` option and enable it. Doing so will allow you to get the original IP address from the `X-Forwarded-For` header.
-
-For express, no further configuration is needed because express sets `req.ip` to the client IP if `trust proxy` is enabled. For fastify, you need to read the client IP from `req.ips` instead. The following example is only needed for fastify, but works with both engines:
+If your application runs behind a proxy server, configure the HTTP adapter to trust that proxy. See the `trust proxy` option of [express](http://expressjs.com/en/guide/behind-proxies.html) and the `trustProxy` option of [fastify](https://www.fastify.io/docs/latest/Reference/Server/#trustproxy). Both adapters then set `req.ip` to the client address taken from the `X-Forwarded-For` header, and the `ThrottlerGuard` uses it without further configuration.
 
 ```typescript
-// throttler-behind-proxy.guard.ts
-import { ThrottlerGuard } from '@nestjs/throttler';
-import { Injectable } from '@nestjs/common';
-
-@Injectable()
-export class ThrottlerBehindProxyGuard extends ThrottlerGuard {
-  protected getTracker(req: Record<string, any>): Promise<string> {
-    // The client IP is the leftmost IP in req.ips. You can individualize IP
-    // extraction to meet your own needs.
-    const tracker = req.ips.length > 0 ? req.ips[0] : req.ip;
-    return Promise.resolve(tracker);
-  }
-}
-
-// app.controller.ts
-import { ThrottlerBehindProxyGuard } from './throttler-behind-proxy.guard';
-
-@UseGuards(ThrottlerBehindProxyGuard)
+// express
+const app = await NestFactory.create<NestExpressApplication>(AppModule);
+app.set('trust proxy', 'loopback');
 ```
 
-> **Hint:** You can find the API of the `req` Request object for express [here](https://expressjs.com/en/api.html#req.ips) and for fastify [here](https://www.fastify.io/docs/latest/Reference/Request/).
+```typescript
+// fastify
+const app = await NestFactory.create<NestFastifyApplication>(
+  AppModule,
+  new FastifyAdapter({ trustProxy: 'loopback' }),
+);
+```
+
+Replace `loopback` with the address or subnet of your proxy. Avoid `true`, which trusts every address in the header, including the ones sent by the client.
+
+> **Warning:** Do not use `req.ips[0]` as the tracker. In fastify, `req.ips` starts with the address of the proxy, so all clients behind it would share one limit.
 
 ### Websockets
 
@@ -355,7 +348,7 @@ The following options are valid for the object passed to the array of the `Throt
   </tr>
   <tr>
     <td><code>skipIf</code></td>
-    <td>a function that takes in the <code>ExecutionContext</code> and returns a <code>boolean</code> to short circuit the throttler logic. Like <code>@SkipThrottler()</code>, but based on the request</td>
+    <td>a function that takes in the <code>ExecutionContext</code> and returns a <code>Promise&lt;boolean&gt; | boolean</code> to short circuit the throttler logic. Like <code>@SkipThrottler()</code>, but based on the request</td>
   </tr>
   <tr>
     <td><code>getTracker</code></td>
@@ -380,7 +373,7 @@ If you need to set up storages instead, or want to use a some of the above optio
   </tr>
   <tr>
     <td><code>skipIf</code></td>
-    <td>a function that takes in the <code>ExecutionContext</code> and returns a <code>boolean</code> to short circuit the throttler logic. Like <code>@SkipThrottler()</code>, but based on the request</td>
+    <td>a function that takes in the <code>ExecutionContext</code> and returns a <code>Promise&lt;boolean&gt; | boolean</code> to short circuit the throttler logic. Like <code>@SkipThrottler()</code>, but based on the request</td>
   </tr>
   <tr>
     <td><code>throttlers</code></td>
