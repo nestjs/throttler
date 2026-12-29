@@ -304,7 +304,7 @@ export class AppThrottlerGuard extends ThrottlerGuard {
 }
 ```
 
-- Behind a reverse proxy, the socket address is the proxy's, so all clients would share one limit. Read the client address from the `X-Forwarded-For` header your proxy sets, and only trust it when the connection comes from that proxy.
+- Behind a reverse proxy, the socket address is the proxy's, so all clients would share one limit. When the connection comes from your proxy, read the client address from the `X-Forwarded-For` header: take the last address that is not one of your proxies. The addresses before it can be set by the client.
 
 ### GraphQL
 
@@ -340,7 +340,7 @@ The request of a subscription is the WebSocket upgrade request, which is not in 
 | Apollo on Fastify | `context: (request, reply) => ({ req: request.extra?.request ?? request, res: reply })`      |
 | Mercurius         | `subscription: { context: (_, request) => ({ req: request }) }`, next to the `context` above |
 
-The upgrade request bypasses the HTTP adapter, so its `trust proxy` setting does not apply. Behind a reverse proxy, override `getTracker()` to read the client address from `req.headers['x-forwarded-for']`, and only trust it when the connection comes from your proxy.
+With Apollo, the upgrade request bypasses the HTTP adapter, so its `trust proxy` setting does not apply. Behind a reverse proxy, override `getTracker()`: when the connection comes from your proxy, read the client address from `req.headers['x-forwarded-for']` and take the last address that is not one of your proxies. The addresses before it can be set by the client. Mercurius passes the Fastify request, so the `trustProxy` option covers its subscriptions too.
 
 To leave subscriptions unlimited, add `@SkipThrottle()` to the subscription resolver.
 
