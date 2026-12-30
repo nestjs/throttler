@@ -1,3 +1,13 @@
+## 6.8.1
+
+### Patch Changes
+
+- cda77b4: Coerce a numeric string for `ipv6SubnetPrefix` to a number, like `limit`, `ttl` and `blockDuration`. A value read from the environment, such as `'48'`, was silently ignored and the default `/64` was used instead.
+- 8b850e9: Export `ThrottlerStorageRecord` from the package root. `ThrottlerStorage.increment()` returns it, so a custom storage can name its return type without a deep import into `dist`.
+- aa1b485: Fall back to the socket address when the request has no `ip`, and skip the rate limit headers when there is no response instead of failing. Both apply to GraphQL subscriptions, whose upgrade request is a plain Node.js request and which have no HTTP response.
+- 83ea4ec: Remove a record's hits together with the record. Since 6.7.1 the in-memory storage kept hit timestamps in a map of their own, so a record removed from `storage`, for example by `storage.clear()` between tests, left them behind: the key picked up its old hits when it came back and could be rejected on its first request, and a key that never came back kept them in memory.
+- 1b50505: Log a warning, once per context type, when the guard cannot determine a tracker. Every such request produced the same storage key, so one client could exhaust the limit for all of them without anything failing, as with a global guard on a WebSocket gateway or a GraphQL subscription.
+
 ## 6.8.0
 
 ### Minor Changes
