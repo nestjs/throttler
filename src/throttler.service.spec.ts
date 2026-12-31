@@ -85,7 +85,9 @@ describe('ThrottlerStorageService', () => {
       await service.increment('busy-key', ttl, limit, 0, 'test');
       // Filling the window through `increment()` would take minutes.
       const pendingHits = new Array(500_000).fill(Date.now() + ttl);
-      (service as any).hitExpirations.get(service.storage.get('busy-key')).set('test', pendingHits);
+      (service as any).throttlerStates
+        .get(service.storage.get('busy-key'))
+        .get('test').hitExpirations = pendingHits;
 
       const result = await service.increment('busy-key', ttl, limit, 0, 'test');
       expect(result.isBlocked).toBe(false);
@@ -233,5 +235,45 @@ describe('ThrottlerStorageService', () => {
     const afterBlock = await service.increment('open', 50, 1, 50, 'test');
     expect(afterBlock.isBlocked).toBe(false);
     expect(afterBlock.totalHits).toBe(1);
+  });
+
+  describe('throttlers sharing a key', () => {
+    it('counts each throttler from zero', async () => {
+      await service.increment('shared', 1000, 5, 0, 'short');
+      const first = await service.increment('shared', 1000, 1, 0, 'long');
+      const second = await service.increment('shared', 1000, 1, 0, 'long');
+      expect(first.totalHits).toBe(1);
+      expect(second.isBlocked).toBe(true);
+    });
+
+    it('does not block a throttler when another one blocks', async () => {
+      await service.increment('shared', 60_000, 100, 1000, 'long');
+      await service.increment('shared', 1000, 1, 1000, 'short');
+      const blocked = await service.increment('shared', 1000, 1, 1000, 'short');
+      expect(blocked.isBlocked).toBe(true);
+
+      const result = await service.increment('shared', 60_000, 100, 1000, 'long');
+      expect(result.isBlocked).toBe(false);
+      expect(result.totalHits).toBe(2);
+    });
+
+    it("keeps a throttler's hits when another one's block ends", async () => {
+      const blockDuration = 50;
+      for (let i = 0; i < 5; i++) {
+        await service.increment('shared', 60_000, 100, blockDuration, 'long');
+      }
+      await service.increment('shared', 1000, 1, blockDuration, 'short');
+      await service.increment('shared', 1000, 1, blockDuration, 'short');
+      await sleep(blockDuration * 2);
+
+      const result = await service.increment('shared', 60_000, 100, blockDuration, 'long');
+      expect(result.totalHits).toBe(6);
+    });
+
+    it("reports each throttler's own window", async () => {
+      await service.increment('shared', 1000, 5, 0, 'short');
+      const result = await service.increment('shared', 60_000, 5, 0, 'long');
+      expect(result.timeToExpire).toBe(60);
+    });
   });
 });
